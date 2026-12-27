@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark Pattern &amp; Hidden Renewal Radar</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-dot" id="statusDot"></div>
+        <div>
+          <h1>TrapRadar</h1>
+          <div class="domain" id="domainLabel">Checking active tab…</div>
+        </div>
+      </div>
+      <span class="badge" id="modeBadge">Local</span>
+    </header>
+
+    <section class="risk-card" aria-label="Risk score summary">
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+          <circle class="gauge-track" cx="32" cy="32" r="26"></circle>
+          <circle class="gauge-fill" id="gaugeFill" cx="32" cy="32" r="26"></circle>
+        </svg>
+        <div class="gauge-num" id="riskScoreValue">0</div>
+      </div>
+      <div class="risk-info">
+        <div class="risk-title-row">
+          <span class="risk-label" id="riskLabel">Clean</span>
+          <span class="risk-sub-pill" id="riskSummaryPill">0 issues</span>
+        </div>
+        <p class="risk-desc" id="riskDesc">Scan any pricing, signup, or checkout page to uncover hidden renewals and dark patterns.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="communityPanel">
+      <div class="panel-header">
+        <h2>Community Reports</h2>
+        <div class="meta-group">
+          <span class="meta" id="cacheMeta"></span>
+          <button id="refreshScoreBtn" class="mini-btn" type="button" title="Refresh community score from Firestore" hidden>↻</button>
+        </div>
+      </div>
+      <p class="community-summary" id="communitySummary">Checking community score…</p>
+      <div class="last-reported" id="lastReportedLabel" hidden></div>
+      <div class="stat-grid" id="statGrid">
+        <div class="stat"><span class="stat-val" id="statTotal">0</span><span class="stat-label">Total</span></div>
+        <div class="stat"><span class="stat-val" id="statAutoRenew">0</span><span class="stat-label">Auto-Renew</span></div>
+        <div class="stat"><span class="stat-val" id="statCancel">0</span><span class="stat-label">Cancel Friction</span></div>
+        <div class="stat"><span class="stat-val" id="statFinePrint">0</span><span class="stat-label">Fine Print</span></div>
+        <div class="stat"><span class="stat-val" id="statPreChecked">0</span><span class="stat-label">Pre-Checked</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Local Findings</h2>
+        <span class="count-pill" id="localCountPill">0</span>
+      </div>
+      <div class="filter-row" id="filterRow" hidden></div>
+      <div id="localFindingsContainer" class="findings-list">
+        <div class="empty">Click "Scan This Page Now" to analyze this tab.</div>
+      </div>
+    </section>
+
+    <section class="panel report-panel">
+      <h2>Report Anonymized Flags</h2>
+      <p class="hint">Sends only the hostname above and selected category counts. Never URLs, paths, or form data.</p>
+      <div class="flag-checks">
+        <label><input type="checkbox" id="flagAutoRenew" /> Auto-renew</label>
+        <label><input type="checkbox" id="flagCancelFriction" /> Cancel friction</label>
+        <label><input type="checkbox" id="flagFinePrint" /> Fine print</label>
+        <label><input type="checkbox" id="flagPreChecked" /> Pre-checked box</label>
+      </div>
+      <button id="reportBtn" class="btn btn-danger" disabled>Report This Site</button>
+      <div id="statusToast" class="toast" hidden></div>
+    </section>
+
+    <section class="actions">
+      <div class="action-row">
+        <button id="scanBtn" class="btn btn-primary">Scan This Page</button>
+        <button id="highlightAllBtn" class="btn btn-secondary" disabled>Highlight All</button>
+      </div>
+      <label class="toggle-row">
+        <span>Auto-scan checkout pages</span>
+        <input type="checkbox" id="autoScanToggle" checked />
+      </label>
+      <button id="clearBtn" class="btn btn-ghost">Clear Cache &amp; Ignored Sites</button>
+    </section>
+  </div>
+
+  <script src="../config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

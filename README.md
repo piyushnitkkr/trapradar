@@ -57,16 +57,6 @@
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…** and select `manifest.json`.
 
-### Browser Stores
-Clean, store-ready packages can be built with `.\package-extension.ps1`:
-
-| Store | Developer Fee | Package |
-| --- | --- | --- |
-| **Microsoft Edge Add-ons** | Free | `dist/trapradar-chromium.zip` |
-| **Firefox Add-ons (AMO)** | Free | `dist/trapradar-firefox.zip` |
-| **Opera Add-ons** | Free | `dist/trapradar-chromium.zip` |
-| **Chrome Web Store** | $5 one-time | `dist/trapradar-chromium.zip` |
-
 ## Privacy
 
 TrapRadar is **local-first and privacy-minimal**:

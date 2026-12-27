@@ -21,4 +21,5 @@ When community sync is enabled in `config.js`:
 You can pause auto-scanning or clear all cached data and ignored sites at any time inside the extension popup.
 
 ## Contact
-For questions or issues, please open an issue in this project's GitHub repository.
+For questions, privacy concerns, or issues, please open an issue at:
+https://github.com/piyushnitkkr/trapradar/issues

@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Validate canonical lowercase hostname (no protocol, path, port, or www.)
+    function isValidHostname(hostname) {
+      return hostname.size() >= 3
+        && hostname.size() <= 253
+        && hostname.matches('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$')
+        && !hostname.matches('^www\\..*');
+    }
+
+    function allowedFields() {
+      return [
+        'totalReports',
+        'autoRenewCount',
+        'cancelFrictionCount',
+        'finePrintCount',
+        'preCheckedCount',
+        'lastReportedAt'
+      ];
+    }
+
+    function hasExactSchema(data) {
+      return data.keys().hasAll(allowedFields())
+        && data.keys().hasOnly(allowedFields());
+    }
+
+    function isNonNegativeInt(val) {
+      return val is int && val >= 0;
+    }
+
+    function isValidDelta(newVal, oldVal) {
+      return isNonNegativeInt(newVal)
+        && isNonNegativeInt(oldVal)
+        && newVal >= oldVal
+        && newVal <= oldVal + 1;
+    }
+
+    function isValidCreateCount(val) {
+      return val is int && (val == 0 || val == 1);
+    }
+
+    match /sites/{hostname} {
+      // Allow single-document lookup by hostname
+      allow get: if isValidHostname(hostname);
+
+      // Block collection listing/scraping to protect free-tier read quotas
+      allow list: if false;
+
+      // Allow first report for a domain with strict schema and max +1 per field
+      allow create: if isValidHostname(hostname)
+        && hasExactSchema(request.resource.data)
+        && request.resource.data.totalReports == 1
+        && isValidCreateCount(request.resource.data.autoRenewCount)
+        && isValidCreateCount(request.resource.data.cancelFrictionCount)
+        && isValidCreateCount(request.resource.data.finePrintCount)
+        && isValidCreateCount(request.resource.data.preCheckedCount)
+        && request.resource.data.lastReportedAt == request.time;
+
+      // Allow atomic +1 increments only; prevent arbitrary overwrites or resets
+      allow update: if isValidHostname(hostname)
+        && hasExactSchema(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedFields())
+        && request.resource.data.totalReports == resource.data.totalReports + 1
+        && isValidDelta(request.resource.data.autoRenewCount, resource.data.autoRenewCount)
+        && isValidDelta(request.resource.data.cancelFrictionCount, resource.data.cancelFrictionCount)
+        && isValidDelta(request.resource.data.finePrintCount, resource.data.finePrintCount)
+        && isValidDelta(request.resource.data.preCheckedCount, resource.data.preCheckedCount)
+        && request.resource.data.lastReportedAt == request.time;
+
+      // Never allow clients to delete documents
+      allow delete: if false;
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

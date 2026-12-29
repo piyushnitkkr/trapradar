@@ -238,7 +238,7 @@ function updateHighlightAllButton() {
 function renderFilterChips() {
   if (!currentFindings.length) {
     els.filterRow.hidden = true;
-    els.filterRow.innerHTML = "";
+    els.filterRow.replaceChildren();
     return;
   }
 
@@ -249,20 +249,131 @@ function renderFilterChips() {
     low: currentFindings.filter((f) => f.severity === "low").length
   };
 
-  els.filterRow.hidden = false;
-  els.filterRow.innerHTML = `
-    <button type="button" class="filter-chip ${activeFilter === "all" ? "active" : ""}" data-filter="all">All (${counts.all})</button>
-    ${counts.high ? `<button type="button" class="filter-chip high ${activeFilter === "high" ? "active" : ""}" data-filter="high">High (${counts.high})</button>` : ""}
-    ${counts.medium ? `<button type="button" class="filter-chip medium ${activeFilter === "medium" ? "active" : ""}" data-filter="medium">Med (${counts.medium})</button>` : ""}
-    ${counts.low ? `<button type="button" class="filter-chip ${activeFilter === "low" ? "active" : ""}" data-filter="low">Low (${counts.low})</button>` : ""}
-  `;
+  const chips = [
+    { filter: "all", label: `All (${counts.all})`, cls: "" },
+    counts.high ? { filter: "high", label: `High (${counts.high})`, cls: "high" } : null,
+    counts.medium ? { filter: "medium", label: `Med (${counts.medium})`, cls: "medium" } : null,
+    counts.low ? { filter: "low", label: `Low (${counts.low})`, cls: "" } : null
+  ].filter(Boolean);
 
-  els.filterRow.querySelectorAll("[data-filter]").forEach((btn) => {
+  const buttons = chips.map((chip) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "filter-chip";
+    if (chip.cls) btn.classList.add(chip.cls);
+    if (activeFilter === chip.filter) btn.classList.add("active");
+    btn.textContent = chip.label;
     btn.addEventListener("click", () => {
-      activeFilter = btn.getAttribute("data-filter") || "all";
+      activeFilter = chip.filter;
       renderFindings(currentFindings, false);
     });
+    return btn;
   });
+
+  els.filterRow.hidden = false;
+  els.filterRow.replaceChildren(...buttons);
+}
+
+function buildFindingCard(f) {
+  const isOpen = openFindingIds.has(f.id);
+  const shortText = f.evidenceSnippet || "";
+  const fullText = f.evidenceFull || shortText;
+  const isTruncated = Boolean(f.evidenceTruncated && fullText !== shortText);
+
+  const card = document.createElement("div");
+  card.className = `finding ${f.severity}${isOpen ? " open" : ""}`;
+
+  // Header (accordion trigger)
+  const head = document.createElement("div");
+  head.className = "finding-head";
+  const titleEl = document.createElement("span");
+  titleEl.className = "finding-title";
+  titleEl.textContent = f.title || "";
+
+  const badges = document.createElement("span");
+  badges.className = "finding-badges";
+  const sevEl = document.createElement("span");
+  sevEl.className = `sev ${f.severity}`;
+  sevEl.textContent = f.severity || "";
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  caret.textContent = "▸";
+  badges.append(sevEl, caret);
+  head.append(titleEl, badges);
+
+  head.addEventListener("click", () => {
+    if (openFindingIds.has(f.id)) {
+      openFindingIds.delete(f.id);
+      card.classList.remove("open");
+    } else {
+      openFindingIds.add(f.id);
+      card.classList.add("open");
+    }
+  });
+
+  // Details
+  const details = document.createElement("div");
+  details.className = "finding-details";
+
+  const evidence = document.createElement("div");
+  evidence.className = "evidence";
+  const quoteOpen = document.createTextNode("\"");
+  const evidenceText = document.createElement("span");
+  evidenceText.className = "evidence-text";
+  evidenceText.textContent = shortText;
+  const quoteClose = document.createTextNode("\"");
+  evidence.append(quoteOpen, evidenceText, quoteClose);
+
+  if (isTruncated) {
+    let expanded = false;
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "evidence-toggle";
+    toggleBtn.textContent = "Show more";
+    toggleBtn.addEventListener("click", () => {
+      expanded = !expanded;
+      evidenceText.textContent = expanded ? fullText : shortText;
+      toggleBtn.textContent = expanded ? "Show less" : "Show more";
+    });
+    evidence.appendChild(toggleBtn);
+  }
+
+  const suggestion = document.createElement("div");
+  suggestion.className = "suggestion";
+  suggestion.textContent = f.suggestion || "";
+
+  const actions = document.createElement("div");
+  actions.className = "item-actions";
+
+  const locateBtn = document.createElement("button");
+  locateBtn.type = "button";
+  locateBtn.className = "mini-action";
+  locateBtn.textContent = "Locate";
+  locateBtn.addEventListener("click", async () => {
+    if (!activeTab) return;
+    const res = await sendToTab(activeTab.id, { type: "LOCATE_FINDING", findingId: f.id });
+    locateBtn.textContent = res && res.ok ? "Found!" : "Not visible";
+    setTimeout(() => { locateBtn.textContent = "Locate"; }, 1200);
+  });
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "mini-action";
+  copyBtn.textContent = "Copy";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${f.title}\n"${fullText}"`);
+      copyBtn.textContent = "Copied!";
+    } catch {
+      copyBtn.textContent = "Failed";
+    }
+    setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+  });
+
+  actions.append(locateBtn, copyBtn);
+  details.append(evidence, suggestion, actions);
+  card.append(head, details);
+  return card;
 }
 
 function renderFindings(findings, syncCheckboxes = true) {
@@ -282,98 +393,15 @@ function renderFindings(findings, syncCheckboxes = true) {
     : currentFindings.filter((f) => f.severity === activeFilter);
 
   if (filtered.length === 0) {
-    els.localFindingsContainer.innerHTML = `<div class="empty">${currentFindings.length ? "No findings match this filter." : "No dark patterns detected on this page right now."}</div>`;
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = currentFindings.length
+      ? "No findings match this filter."
+      : "No dark patterns detected on this page right now.";
+    els.localFindingsContainer.replaceChildren(empty);
   } else {
-    els.localFindingsContainer.innerHTML = filtered
-      .map((f) => {
-        const isOpen = openFindingIds.has(f.id);
-        const isTruncated = Boolean(f.evidenceTruncated && f.evidenceFull && f.evidenceFull !== f.evidenceSnippet);
-        const shortEsc = escapeHtml(f.evidenceSnippet);
-        const fullEsc = escapeHtml(f.evidenceFull || f.evidenceSnippet);
-        return `
-        <div class="finding ${escapeHtml(f.severity)} ${isOpen ? "open" : ""}" data-id="${escapeHtml(f.id)}">
-          <div class="finding-head" data-action="accordion">
-            <span class="finding-title">${escapeHtml(f.title)}</span>
-            <span class="finding-badges">
-              <span class="sev ${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span>
-              <span class="caret">▸</span>
-            </span>
-          </div>
-          <div class="finding-details">
-            <div class="evidence" data-expanded="false" data-short="${shortEsc}" data-full="${fullEsc}">
-              "<span class="evidence-text">${shortEsc}</span>"${
-                isTruncated
-                  ? `<button class="evidence-toggle" type="button">Show more</button>`
-                  : ""
-              }
-            </div>
-            <div class="suggestion">${escapeHtml(f.suggestion)}</div>
-            <div class="item-actions">
-              <button type="button" class="mini-action" data-action="locate" data-id="${escapeHtml(f.id)}">Locate</button>
-              <button type="button" class="mini-action" data-action="copy" data-id="${escapeHtml(f.id)}">Copy</button>
-            </div>
-          </div>
-        </div>`;
-      })
-      .join("");
-
-    els.localFindingsContainer.querySelectorAll('[data-action="accordion"]').forEach((head) => {
-      head.addEventListener("click", () => {
-        const card = head.closest(".finding");
-        const id = card && card.getAttribute("data-id");
-        if (!card || !id) return;
-        if (openFindingIds.has(id)) {
-          openFindingIds.delete(id);
-          card.classList.remove("open");
-        } else {
-          openFindingIds.add(id);
-          card.classList.add("open");
-        }
-      });
-    });
-
-    els.localFindingsContainer.querySelectorAll('[data-action="locate"]').forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!activeTab) return;
-        const id = btn.getAttribute("data-id");
-        const res = await sendToTab(activeTab.id, { type: "LOCATE_FINDING", findingId: id });
-        if (res && res.ok) {
-          btn.textContent = "Found!";
-        } else {
-          btn.textContent = "Not visible";
-        }
-        setTimeout(() => { btn.textContent = "Locate"; }, 1200);
-      });
-    });
-
-    els.localFindingsContainer.querySelectorAll('[data-action="copy"]').forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.getAttribute("data-id");
-        const found = currentFindings.find((f) => f.id === id);
-        if (!found) return;
-        try {
-          await navigator.clipboard.writeText(`${found.title}\n"${found.evidenceFull || found.evidenceSnippet}"`);
-          btn.textContent = "Copied!";
-        } catch {
-          btn.textContent = "Failed";
-        }
-        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
-      });
-    });
-
-    els.localFindingsContainer.querySelectorAll(".evidence-toggle").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const container = btn.closest(".evidence");
-        const textEl = container && container.querySelector(".evidence-text");
-        if (!container || !textEl) return;
-        const expanded = container.getAttribute("data-expanded") === "true";
-        textEl.textContent = expanded
-          ? container.getAttribute("data-short") || ""
-          : container.getAttribute("data-full") || "";
-        container.setAttribute("data-expanded", expanded ? "false" : "true");
-        btn.textContent = expanded ? "Show more" : "Show less";
-      });
-    });
+    const cards = filtered.map((f) => buildFindingCard(f));
+    els.localFindingsContainer.replaceChildren(...cards);
   }
 
   if (syncCheckboxes) {

@@ -4,6 +4,10 @@
   <p><strong>Spot hidden auto-renewals, cancellation traps, buried fine print, and dark patterns before you click pay.</strong></p>
 
   <p>
+    <a href="https://microsoftedge.microsoft.com/addons/detail/trapradar/ikkecocjibicamfbpaidioogjkpabmpc"><img src="https://img.shields.io/badge/Microsoft%20Edge-Install%20Now-0078d4?style=for-the-badge&logo=microsoftedge&logoColor=white" alt="Install TrapRadar on Microsoft Edge" /></a>
+  </p>
+
+  <p>
     <img src="https://img.shields.io/badge/Manifest-V3-2563eb?style=flat-square" alt="Manifest V3" />
     <img src="https://img.shields.io/badge/Works%20On-Edge%20%7C%20Firefox%20%7C%20Opera%20%7C%20Chrome%20%7C%20Brave-0ea5e9?style=flat-square" alt="Supported Browsers" />
     <img src="https://img.shields.io/badge/Privacy-No%20Tracking-22c55e?style=flat-square" alt="Privacy First" />
@@ -24,9 +28,12 @@
 
 ## Install & Use
 
-### Edge, Chrome, Brave & Opera
+### Microsoft Edge *(Recommended — One-Click Install)*
+**[Install TrapRadar from Microsoft Edge Add-ons →](https://microsoftedge.microsoft.com/addons/detail/trapradar/ikkecocjibicamfbpaidioogjkpabmpc)**
+
+### Chrome, Brave & Opera
 1. Download **`trapradar-chromium.zip`** from the [Latest Release](https://github.com/piyushnitkkr/trapradar/releases/latest) and unzip it.
-2. Open your extensions page (`edge://extensions` or `chrome://extensions`).
+2. Open your extensions page (`chrome://extensions`).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
 5. **Pin TrapRadar** to your toolbar—done! Visit any checkout or pricing page and it will scan automatically.
